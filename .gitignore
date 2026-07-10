@@ -1,0 +1,33 @@
+# Lua
+*.luac
+luac.out
+
+# Editor / OS
+*.swp
+*~
+.DS_Store
+.vscode/
+.idea/
+
+# Build / harness scratch
+/tmp/
+*.log
+node_modules/
+dist/
+build/
+/bin/
+cpp/build/
+*.o
+*.so
+*.a
+
+# visual-inspection harness (dev-only): screenshots are scratch
+tests/visual/out*/
+tests/visual/package-lock.json
+
+# local-only docs/notes (untracked)
+/local/
+
+# docs site artifacts (website/ is dev tooling; static/mene is generated)
+.docusaurus/
+website/static/mene/

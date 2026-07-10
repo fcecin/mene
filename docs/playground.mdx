@@ -1,0 +1,49 @@
+---
+sidebar_position: 7
+title: Playground
+---
+
+import MeneExample from '@site/src/components/MeneExample';
+
+# Playground
+
+The whole wire protocol, in one page: edit the widget-tree JSON below and it re-renders
+live through the real shipped renderer; interact with the widgets and the
+event stream shows exactly what your `update(event, model)` would receive.
+(This is the browser half only — a static tree, no model or update behind it;
+the [tutorials](tutorials/first-panel.md) wire the full loop.)
+
+<MeneExample
+  editable
+  events
+  height="200px"
+  tree={["card", {"title": "playground", "subtitle": "edit the JSON below", "tone": "ok"},
+    ["grid", {"cols": 3, "gap": 12},
+      ["stat", {"label": "edit me", "value": 42, "tone": "info"}],
+      ["metric", {"label": "with spark", "value": 128, "spark": [90, 120, 100, 128], "trend": "up"}],
+      ["progress", {"value": 0.6, "label": "progress"}]],
+    ["breakdown", {"label": "a composition", "parts": [["alpha", 6, "ok"], ["beta", 3, "info"], ["gamma", 1, "warn"]]}],
+    ["table", {"sortable": true, "page_size": 3, "on": "row",
+      "cols": ["name", "n"],
+      "rows": [["ada", 3], ["grace", 1], ["edsger", 4], ["barbara", 2]]}],
+    ["form", {"on": "try"},
+      ["grid", {"cols": 2, "gap": 10},
+        ["field", {"name": "text", "label": "a field", "value": "hello"}],
+        ["select", {"name": "pick", "label": "a select", "value": "b",
+                    "options": [["a", "Option A"], ["b", "Option B"]]}]],
+      ["checkbox", {"name": "flag", "label": "a checkbox", "checked": true}],
+      ["submit", {"kind": "primary"}, "Submit"]],
+    ["row", {"gap": 8, "align": "end"},
+      ["button", {"on": "plain"}, "Button"],
+      ["button", {"on": "danger", "kind": "danger", "confirm": "Really?"}, "Danger"]]]}
+/>
+
+Things worth trying:
+
+- Break it: change `"card"` to `"cardd"` — an unknown type renders a visible
+  error node, never markup. Put `<script>alert(1)</script>` in any text child
+  — it renders as characters ([why](explanation/security-model.md)).
+- Sort the table, then click a row: the event's `row` index names the row in
+  the **data**, not its visual position.
+- Set a list attr to `{}` — that is how empty Lua tables arrive on the wire,
+  and every list-consuming widget tolerates it.

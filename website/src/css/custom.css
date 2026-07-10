@@ -1,0 +1,151 @@
+/* Mene docs theme — dark-only, one identity with the library itself.
+ * Every color below is drawn from web/mene.css's token family: navy neutrals
+ * on the oklch 265deg axis, mene green (#3fd68c) as the brand accent, mene
+ * blue (#4aa8ff) for links, hairline white-alpha borders. The live examples
+ * (which render with mene.css verbatim) sit on the same surfaces as the page,
+ * so panels read as content, not as holes. */
+
+:root,
+[data-theme='dark'] {
+  /* brand: mene green, ramped */
+  --ifm-color-primary: #3fd68c;
+  --ifm-color-primary-dark: #2bd180;
+  --ifm-color-primary-darker: #29c579;
+  --ifm-color-primary-darkest: #22a263;
+  --ifm-color-primary-light: #55db98;
+  --ifm-color-primary-lighter: #60dd9e;
+  --ifm-color-primary-lightest: #82e4b1;
+
+  /* surfaces: mene's app/panel/inset family */
+  --ifm-background-color: #0b0d10;
+  --ifm-background-surface-color: #14171c;
+  --ifm-navbar-background-color: rgba(11, 13, 16, 0.85);
+  --ifm-footer-background-color: #0d0f13;
+
+  /* text: mene's hi/base/muted ramp */
+  --ifm-font-color-base: #c3c8d1;
+  --ifm-color-content: #c3c8d1;
+  --ifm-color-content-secondary: #8a919e;
+  --ifm-heading-color: #f2f4f7;
+
+  /* links: mene blue reads as "interactive" against the green brand */
+  --ifm-link-color: #4aa8ff;
+  --ifm-menu-color-active: #3fd68c;
+  --ifm-navbar-link-hover-color: #3fd68c;
+  --ifm-breadcrumb-color-active: #3fd68c;
+
+  /* hairlines everywhere, like the library */
+  --ifm-color-emphasis-100: #14171c;
+  --ifm-color-emphasis-200: rgba(255, 255, 255, 0.06);
+  --ifm-color-emphasis-300: rgba(255, 255, 255, 0.1);
+  --ifm-color-emphasis-400: rgba(255, 255, 255, 0.16);
+  --ifm-color-emphasis-600: #8a919e;
+  --ifm-color-emphasis-700: #a8aeb9;
+  --ifm-toc-border-color: rgba(255, 255, 255, 0.08);
+  --ifm-table-border-color: rgba(255, 255, 255, 0.1);
+  --ifm-hr-background-color: rgba(255, 255, 255, 0.08);
+
+  /* code: inset navy chips + blocks (the block bg also set via prism theme) */
+  --ifm-code-font-size: 92%;
+  --ifm-code-background: #090b0e;
+  --ifm-code-color: #9ecbff;
+  --ifm-pre-background: #090b0e;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.07);
+
+  /* cards / menus */
+  --ifm-card-background-color: #14171c;
+  --ifm-menu-color-background-active: rgba(63, 214, 140, 0.08);
+  --ifm-menu-color-background-hover: rgba(255, 255, 255, 0.04);
+  --ifm-table-stripe-background: rgba(255, 255, 255, 0.02);
+}
+
+/* Navbar: same navy as the page with a hairline and a slight blur — no more
+ * bar in a different world than the content. */
+.navbar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  backdrop-filter: blur(8px);
+}
+.navbar__title {
+  color: #f2f4f7;
+  letter-spacing: 0.01em;
+}
+
+/* Code blocks: hairline instead of drop shadow. */
+.theme-code-block {
+  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Inline code chips. */
+code {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Sidebar category captions a touch quieter. */
+.menu__list-item-collapsible .menu__link {
+  color: #a8aeb9;
+}
+
+/* Doc cards (category index tiles). */
+.card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Footer hairline. */
+.footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ---- live examples ------------------------------------------------------ */
+/* The host is a mene panel surface on the mene app background: same family
+ * as the page, framed by the same hairline as everything else. */
+.mene-example {
+  margin: 1rem 0 1.5rem;
+}
+.mene-example-host {
+  background: #0b0d10;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 14px;
+}
+.mene-example-error {
+  color: #f2544d;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+.mene-example-source summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #8a919e;
+  margin-top: 0.5rem;
+}
+.mene-example-source textarea {
+  width: 100%;
+  min-height: 180px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+  background: #090b0e;
+  color: #c3c8d1;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 8px;
+}
+.mene-example-events {
+  margin-top: 0.5rem;
+}
+.mene-example-events-title {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #626975;
+  margin-bottom: 0.25rem;
+}
+.mene-example-events pre {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 0.75rem;
+  background: #090b0e;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}

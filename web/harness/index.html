@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mene — dev harness</title>
+  <link rel="stylesheet" href="../mene.css">
+</head>
+<body>
+  <div class="harness">
+    <div class="stage">
+      <div id="panel"><!-- rendered widget tree lands here --></div>
+    </div>
+    <div class="side">
+      <div class="banner">
+        Dev harness — mock extension, no CES. Renders the wire format.
+        Click widgets; watch events + live push.
+      </div>
+
+      <div>
+        <h2>Transport</h2>
+        <div class="controls">
+          <button id="btn-live">▶ live push</button>
+          <button id="btn-tick">＋ one tick</button>
+          <button id="btn-reset">↺ reset</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>Model (view(model))</h2>
+        <textarea id="model" readonly spellcheck="false"></textarea>
+      </div>
+
+      <div style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <h2>Frames</h2>
+        <pre id="eventlog"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="../core.js"></script>
+  <script src="../renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

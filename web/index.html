@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mene — live demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="mene.css">
+  <style>
+    /* page chrome for the live demo (the widget theme lives in mene.css) */
+    html, body { height: 100%; }
+    .demo { display: grid; grid-template-columns: 1fr 340px; height: 100vh; overflow: hidden; }
+    .demo-main { padding: 24px 28px; overflow: auto; min-width: 0; min-height: 0; }
+    .demo-side { border-left: 1px solid var(--line, #262c35); background: #12161b;
+      padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; min-height: 0; }
+    .demo-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .demo-head h1 { font: 600 18px/1 system-ui, sans-serif; margin: 0; letter-spacing: .02em; }
+    .demo-head .sub { color: var(--muted, #8b95a3); font-size: 12px; }
+    .pill { font: 600 11px/1 var(--mono, monospace); text-transform: uppercase; letter-spacing: .06em;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line, #262c35); }
+    .pill.live { color: #06121f; background: var(--ok, #3fb950); border-color: var(--ok, #3fb950); }
+    .pill.connecting { color: var(--warn, #f0883e); }
+    .pill.closed { color: var(--err, #f85149); border-color: var(--err, #f85149); }
+    .demo-side h2 { font: 600 11px/1 system-ui, sans-serif; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted, #8b95a3); margin: 0 0 6px; }
+    #frames { flex: 1 1 0; min-height: 0; margin: 0; padding: 10px; overflow: auto;
+      background: #0c0f13; border: 1px solid var(--line, #262c35); border-radius: 6px;
+      font: 11px/1.5 var(--mono, monospace); color: var(--muted, #8b95a3); white-space: pre-wrap;
+      overflow-wrap: anywhere; overflow-anchor: none; }
+    #frames .render { color: var(--accent, #4f9cff); }
+    #frames .event  { color: var(--ok, #3fb950); }
+    #frames .toast  { color: var(--err, #f85149); }
+    .stat-lite { display: flex; gap: 18px; font: 12px var(--mono, monospace); color: var(--muted,#8b95a3); }
+    .stat-lite b { color: var(--ink, #d7dde5); }
+    #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--err, #f85149); color: #fff; padding: 8px 16px; border-radius: 6px;
+      font: 13px system-ui, sans-serif; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    #toast.show { opacity: 1; }
+    /* responsive: below 720px, collapse the fixed 2-col / 100vh demo to a single
+       scrolling column (main panel on top, side below). */
+    @media (max-width: 720px) {
+      .demo { grid-template-columns: 1fr; grid-template-rows: auto 1fr;
+        height: auto; overflow: visible; }
+      .demo-main { overflow: visible; }
+      .demo-side { border-left: none; border-top: 1px solid var(--line, #262c35);
+        overflow: visible; }
+      #frames { min-height: 160px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo">
+    <div class="demo-main">
+      <div class="demo-head">
+        <h1>Mene</h1>
+        <span class="sub">server-driven UI · live over WebSocket</span>
+        <span id="status" class="pill connecting">connecting</span>
+      </div>
+      <div id="panel"><!-- the extension's live panel renders here --></div>
+    </div>
+    <div class="demo-side">
+      <div>
+        <h2>Connection</h2>
+        <div class="stat-lite">
+          <div>renders <b id="n-render">0</b></div>
+          <div>events <b id="n-event">0</b></div>
+          <div>toasts <b id="n-toast">0</b></div>
+        </div>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <h2>Frames (live)</h2>
+        <pre id="frames"></pre>
+      </div>
+      <div class="sub" style="color:var(--muted,#8b95a3); font-size:11px;">
+        A real Lua extension is driving this panel through <code>libmene</code> over a
+        C++ WebSocket server. Click <b>Start</b> to bring the node online, then watch
+        the height tick live (server push) — every interaction round-trips through Lua.
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+
+  <script src="core.js"></script>
+  <script src="renderer.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var panel = document.getElementById("panel");
+      var statusEl = document.getElementById("status");
+      var framesEl = document.getElementById("frames");
+      var counts = { render: 0, event: 0, toast: 0 };
+      var toastTimer = null;
+
+      function setStatus(cls, text) { statusEl.className = "pill " + cls; statusEl.textContent = text; }
+      function bump(k) { counts[k]++; document.getElementById("n-" + k).textContent = counts[k]; }
+      function logFrame(cls, text) {
+        // When pinned to the bottom: append, trim to the cap, follow down. When scrolled
+        // up: append below the viewport but do not trim from the top, so content above the
+        // viewport does not move. Trimming/following resume on return to the bottom.
+        var atBottom = (framesEl.scrollHeight - framesEl.scrollTop - framesEl.clientHeight) <= 4;
+        var d = document.createElement("div");
+        d.className = cls; d.textContent = text;
+        framesEl.appendChild(d);
+        if (atBottom) {
+          while (framesEl.childNodes.length > 200) framesEl.removeChild(framesEl.firstChild);
+          framesEl.scrollTop = framesEl.scrollHeight;
+        }
+      }
+      function showToast(text) {
+        var t = document.getElementById("toast");
+        t.textContent = text; t.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3000);
+      }
+
+      var ws = null, retry = null, loadedBuild = null;
+
+      function connect() {
+        var proto = location.protocol === "https:" ? "wss:" : "ws:";
+        var url = proto + "//" + location.host + "/ws";
+        setStatus("connecting", "connecting");
+        ws = new WebSocket(url);
+
+        ws.onopen = function () {
+          setStatus("live", "live");
+          ws.send(JSON.stringify({ type: "hello" }));
+        };
+
+        ws.onmessage = function (msg) {
+          var frame;
+          try { frame = JSON.parse(msg.data); } catch (e) { return; }
+          if (frame.type === "render") {
+            bump("render");
+            logFrame("render", "← render");
+            Mene.mountPanel(panel, frame.tree, sendEvent);
+          } else if (frame.type === "toast") {
+            bump("toast");
+            logFrame("toast", "← toast [" + (frame.level || "info") + "] " + (frame.text || ""));
+            showToast(frame.text || "notice");
+          } else if (frame.type === "server") {
+            // Dev auto-reload: the server announces its build id on (re)connect. A new id
+            // (server restarted with changed code) reloads the page to run the latest
+            // JS/CSS.
+            if (loadedBuild === null) loadedBuild = frame.build;
+            else if (frame.build !== loadedBuild) { location.reload(); }
+          }
+        };
+
+        ws.onclose = function () {
+          setStatus("closed", "reconnecting…");
+          if (retry) clearTimeout(retry);
+          retry = setTimeout(connect, 1000);
+        };
+        ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      }
+
+      function sendEvent(ev) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        bump("event");
+        logFrame("event", "→ event " + JSON.stringify(ev));
+        ws.send(JSON.stringify({ type: "event", event: ev }));
+      }
+
+      connect();
+    })();
+  </script>
+</body>
+</html>
