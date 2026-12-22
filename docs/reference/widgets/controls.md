@@ -38,5 +38,5 @@ import MeneExample from '@site/src/components/MeneExample';
 
 - **Form values are strings** (checkboxes boolean); `kind="number"` constrains the input, not the wire — parse in `update`. Names must be unique per form.
 - **An input outside a form** uses its own `on` for live change events; inside a form it contributes to the submit map instead (its `on` still fires if you set one — usually you want one or the other).
-- **A re-render never clobbers the input being edited**: the focused element's uncommitted value and caret survive reconciliation by design.
+- **A re-render keeps the edits that are not sent**, in all inputs of a form. An input takes the model value when the model gives another value than before, or after the form is sent. The input with the focus is never overwritten.
 - **Layout**: put all fields in one `grid`, and the bare `submit` after it — the [form-layout recipe](../../tutorials/forms-and-config.md#the-form-layout-recipe) explains the flex behavior behind this.

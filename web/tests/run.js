@@ -2021,6 +2021,67 @@ group("reconcile — live widget persists (same element + controller.update, not
   ok(/140/.test(val.textDump()), "sibling metric patched in place alongside the live widget");
 });
 
+group("reconcile — a form keeps each unsent edit across live re-renders", function () {
+  var root = fake.document.createElement("div"), events = [];
+  function emit(e) { events.push(e); }
+  function tree(height, a, b, c, d) {
+    return ["stack", {},
+      ["metric", { label: "height", value: height }],
+      ["form", { on: "cfg" },
+        ["field", { name: "a", kind: "text", value: a }],
+        ["field", { name: "b", kind: "text", value: b }],
+        ["checkbox", { name: "c", label: "c", checked: c }],
+        ["select", { name: "d", value: d, options: [["x", "X"], ["y", "Y"], ["z", "Z"]] }],
+        ["submit", {}, "Apply"]]];
+  }
+  function input(name) {
+    return root.querySelectorAll("[data-mene-input][name]").filter(function (n) {
+      return n.getAttribute("name") === name; })[0];
+  }
+  function chosen() {
+    return input("d").querySelectorAll("option").filter(function (o) { return o.selected; })
+      .map(function (o) { return o.value; }).join();
+  }
+  function choose(v) {
+    input("d").querySelectorAll("option").forEach(function (o) { o.selected = o.value === v; });
+  }
+  Mene.mountPanel(root, tree(1, "10", "10", false, "x"), emit);
+
+  // The operator edits a, goes to b, ticks the box and picks y. Then the height changes.
+  input("a").focus(); input("a").value = "20";
+  input("b").focus(); input("b").value = "30";
+  input("c").focus(); input("c").checked = true;
+  input("d").focus(); choose("y");
+  Mene.mountPanel(root, tree(2, "10", "10", false, "x"), emit);
+  eq(input("a").value, "20", "the first edit stays when the focus moves on");
+  eq(input("b").value, "30", "the second edit stays too");
+  eq(!!input("c").checked, true, "a ticked box stays ticked");
+  eq(chosen(), "y", "a picked option stays picked");
+
+  // A value that the model changes still shows through.
+  fake.document.activeElement = null;
+  Mene.mountPanel(root, tree(3, "11", "10", false, "x"), emit);
+  eq(input("a").value, "11", "a new model value wins");
+  eq(input("b").value, "30", "the other edit stays");
+
+  // The form sends the edits. After that, a value that the program refused goes back.
+  root.dispatch("submit", root.querySelectorAll("form[data-mene-on]")[0]);
+  eq(events[0] && events[0].on, "cfg", "the form sends its event");
+  eq(events[0].value.b, "30", "the form sends the edits");
+  eq(events[0].value.c, true, "the form sends the box");
+  Mene.mountPanel(root, tree(4, "11", "10", false, "x"), emit);
+  eq(input("b").value, "10", "a refused value goes back to the model value");
+  eq(!!input("c").checked, false, "a refused box goes back too");
+  eq(chosen(), "x", "a refused option goes back too");
+
+  // Another input that comes to the same place takes nothing of the edit.
+  var place = fake.document.createElement("div");
+  Mene.mountPanel(place, ["field", { name: "old", value: "1" }], emit);
+  place.querySelectorAll("[data-mene-input]")[0].value = "typed";
+  Mene.mountPanel(place, ["field", { name: "new", value: "1" }], emit);
+  eq(place.querySelectorAll("[data-mene-input]")[0].value, "1", "a new field starts with its model value");
+});
+
 // ================================ summary =================================
 console.log("");
 if (failed === 0) {

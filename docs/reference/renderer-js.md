@@ -44,7 +44,8 @@ const sendEvent = (ev) => ws.send(JSON.stringify({type: 'event', event: ev}));
 
 `mountPanel` diffs the incoming tree against the live DOM and patches only what changed. Stable elements keep their identity, which is what makes frequent re-renders free *and* humane:
 
-- focus, caret, and the **uncommitted value of the input being edited** win over the incoming model value;
+- focus, caret, and the value of the **input being edited** win over the incoming model value;
+- an **edit that is not sent** stays in its input until the form is sent or the model gives that input another value;
 - scroll positions survive (tables, logs — `follow` logs stick to the tail only if the operator was already there);
 - an in-flight click is never interrupted by a re-render;
 - live widgets (`timeseries`, `netgraph`) keep their canvas/controller keyed by `id`, receiving data through `controller.update()`.

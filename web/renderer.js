@@ -765,6 +765,7 @@
       if (a.name != null) input.setAttribute("name", String(a.name));
       if (a.placeholder != null) input.setAttribute("placeholder", S.textOf(a.placeholder));
       if (a.value != null) input.value = S.textOf(a.value);
+      input.__meneModel = modelOf(a, a.value);
       input.setAttribute("data-mene-input", "field");
       if (a.on != null) input.setAttribute("data-mene-change", String(a.on));
       wrap.appendChild(input);
@@ -789,6 +790,7 @@
         opt.value = val;
         setText(opt, o.length > 1 ? o[1] : o[0]);
         if (want !== null && val === want) { opt.selected = true; matched = true; }
+        opt.__meneModel = modelOf(a, want !== null && val === want);
         sel.appendChild(opt);
       }
       // Value matches no option: prepend a selected option carrying `want` so
@@ -799,6 +801,7 @@
         extra.value = want;
         setText(extra, want);
         extra.selected = true;
+        extra.__meneModel = modelOf(a, true);
         sel.insertBefore(extra, sel.firstChild || null);
       }
       wrap.appendChild(sel);
@@ -812,6 +815,7 @@
       box.type = "checkbox";
       if (a.name != null) box.setAttribute("name", String(a.name));
       if (a.checked) box.checked = true;
+      box.__meneModel = modelOf(a, !!a.checked);
       box.setAttribute("data-mene-input", "checkbox");
       if (a.on != null) box.setAttribute("data-mene-change", String(a.on));
       wrap.appendChild(box);
@@ -829,6 +833,9 @@
       return b;
     }
   };
+
+  // What the model gave an input: its name and value. See takeModel.
+  function modelOf(a, value) { return S.textOf(a.name) + "\n" + S.textOf(value); }
 
   function alertIcon(tone) {
     switch (tone) {
@@ -2522,10 +2529,23 @@
   // value / checked / disabled / selected / type. These don't appear in `attributes`, so
   // the attribute diff misses them; patch them explicitly.
   //
-  // Focus safety (the value rule): if the element is document.activeElement (the operator
-  // is editing it), `value` is not overwritten from the target — the uncommitted edit and
-  // caret win. When not focused, the target's (model) value is applied. Preserves an
-  // in-flight edit across a live re-render.
+  // The value rule: an input takes the model value only when that is another one than the
+  // model gave it before. So an edit that is not sent stays across live re-renders, also
+  // when the operator goes to the next field of the form. The focused element
+  // (document.activeElement) is never overwritten, so its caret stays too. What was sent
+  // follows the model again (followModel).
+  function takeModel(oldNode, newNode) {
+    if (oldNode.__meneModel === newNode.__meneModel) return false;
+    oldNode.__meneModel = newNode.__meneModel;
+    return true;
+  }
+  // The operator sent this input: the next render gives it the model value.
+  function followModel(input) {
+    input.__meneModel = undefined;
+    if (input.tagName !== "SELECT") return;
+    var opts = input.querySelectorAll("option");
+    for (var i = 0; i < opts.length; i++) opts[i].__meneModel = undefined;
+  }
   function patchProps(oldNode, newNode) {
     var tag = oldNode.tagName;
     if (tag === "INPUT" || tag === "BUTTON") {
@@ -2533,7 +2553,9 @@
     }
     if (tag === "OPTION") {
       if (oldNode.value !== newNode.value) oldNode.value = newNode.value;
-      if (!!oldNode.selected !== !!newNode.selected) oldNode.selected = !!newNode.selected;
+      if (takeModel(oldNode, newNode) && !!oldNode.selected !== !!newNode.selected) {
+        oldNode.selected = !!newNode.selected;
+      }
     }
     if (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
       // Coerce to boolean: an unset `.disabled` is undefined (fake DOM) or false (real
@@ -2541,13 +2563,15 @@
       if (!!oldNode.disabled !== !!newNode.disabled) oldNode.disabled = !!newNode.disabled;
     }
     if (tag === "INPUT" && (newNode.type === "checkbox" || newNode.type === "radio")) {
-      if (!!oldNode.checked !== !!newNode.checked) oldNode.checked = !!newNode.checked;
+      if (takeModel(oldNode, newNode)) oldNode.checked = !!newNode.checked;
+      return;
     }
     if (TEXTISH[tag]) {
       var active = (typeof document !== "undefined") ? document.activeElement : null;
       // SELECT reflects .value through its <option>.selected children (patched via child
       // reconcile), so assign a raw value only for INPUT/TEXTAREA.
-      if (tag !== "SELECT" && oldNode !== active && oldNode.value !== newNode.value) {
+      if (tag !== "SELECT" && oldNode !== active && takeModel(oldNode, newNode) &&
+          oldNode.value !== newNode.value) {
         oldNode.value = newNode.value;
       }
     }
@@ -2764,7 +2788,10 @@
       var f = ev.target.closest ? ev.target.closest("form[data-mene-on]") : null;
       if (!f) return;
       ev.preventDefault();
-      emit(S.eventSubmit(f.getAttribute("data-mene-on"), collectForm(f)));
+      var value = collectForm(f);
+      var sent = f.querySelectorAll("[data-mene-input]");
+      for (var i = 0; i < sent.length; i++) followModel(sent[i]);
+      emit(S.eventSubmit(f.getAttribute("data-mene-on"), value));
     });
 
     // field / select live change (only when the widget carries its own `on`).
@@ -2773,6 +2800,7 @@
       if (!n) return;
       var on = n.getAttribute("data-mene-change");
       var role = n.getAttribute("data-mene-input");
+      followModel(n);
       if (role === "checkbox") emit(S.eventToggle(on, n.checked));
       else emit(S.eventChange(on, n.value));
     });
